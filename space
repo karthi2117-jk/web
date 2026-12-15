@@ -1,0 +1,476 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KARTHICK UNIVERSE</title>
+
+<script src="https://unpkg.com/globe.gl"></script>
+<script src="https://unpkg.com/topojson-client@3"></script>
+<script src="https://unpkg.com/d3-geo@3"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:#02030c;color:white;
+ font-family:Arial,sans-serif;
+ overflow:hidden;
+}
+
+/* CINEMATIC SPACE */
+.space{
+ position:fixed;inset:0;z-index:-3;
+ background:
+ radial-gradient(ellipse at 50% 45%,#123e70 0%,#09132c 42%,#01020a 85%);
+ animation:nebula 9s ease-in-out infinite alternate;
+}
+@keyframes nebula{
+ to{filter:brightness(1.7) hue-rotate(15deg)}
+}
+.stars{
+ position:fixed;inset:-100%;z-index:-2;
+ background-image:
+ radial-gradient(2px 2px at 20% 20%,white,transparent),
+ radial-gradient(2px 2px at 70% 40%,#7ddfff,transparent),
+ radial-gradient(1px 1px at 40% 80%,white,transparent),
+ radial-gradient(2px 2px at 90% 60%,white,transparent);
+ background-size:220px 220px;
+ animation:startravel 80s linear infinite;
+}
+@keyframes startravel{
+ to{transform:translate(220px,-220px)}
+}
+.shooting{
+ position:fixed;top:15%;left:-20%;
+ width:150px;height:2px;
+ background:linear-gradient(90deg,transparent,#fff,#5adfff,transparent);
+ transform:rotate(-25deg);
+ animation:shoot 7s linear infinite;
+ z-index:-1;
+}
+@keyframes shoot{
+ 0%{left:-20%;top:10%;opacity:0}
+ 5%{opacity:1}
+ 25%{left:120%;top:45%;opacity:0}
+ 100%{left:120%;opacity:0}
+}
+
+/* HEADER */
+header{
+ position:absolute;top:16px;width:100%;
+ text-align:center;z-index:5;
+ pointer-events:none;
+}
+header h1{
+ color:#51ddff;font-size:36px;
+ letter-spacing:9px;
+ text-shadow:0 0 12px #00aaff,0 0 35px #007bff;
+ animation:titleGlow 3s infinite alternate;
+}
+@keyframes titleGlow{
+ to{text-shadow:0 0 25px #00bfff,0 0 65px #007bff}
+}
+header p{
+ font-size:10px;letter-spacing:5px;
+ margin-top:7px;color:#d1eaff;
+}
+#clock{
+ position:absolute;right:15px;top:20px;
+ color:#5edcff;font-size:12px;z-index:5;
+}
+
+/* GLOBE */
+#globe{position:fixed;inset:0;z-index:1}
+
+/* LEFT PANEL */
+.panel{
+ position:absolute;z-index:5;
+ top:115px;left:15px;width:230px;
+ max-height:68vh;overflow:auto;
+ padding:15px;
+ border:1px solid #278fc6;
+ border-radius:14px;
+ background:rgba(3,13,32,.86);
+ backdrop-filter:blur(14px);
+ box-shadow:0 0 25px #007bff30;
+}
+.panel h3{color:#55ddff;margin-bottom:12px}
+.panel h4{margin-top:13px;color:#c6eaff}
+input{
+ width:100%;padding:12px;
+ margin:6px 0;
+ color:white;background:#071b34;
+ border:1px solid #278ac2;
+ border-radius:8px;outline:none;
+}
+button{
+ cursor:pointer;color:white;
+ background:linear-gradient(120deg,#0754a2,#008fd4);
+ border:1px solid #48caff;
+ padding:10px 13px;border-radius:9px;
+ transition:.3s;
+}
+button:hover{
+ transform:translateY(-2px);
+ box-shadow:0 0 20px #008fff;
+ background:#087fc5;
+}
+.full{width:100%;margin-top:5px}
+.status{
+ font-size:11px;color:#9bcce7;
+ margin:7px 0;line-height:1.5;
+}
+hr{border-color:#25425c;margin:12px 0}
+
+/* BOTTOM MENU */
+.bottom{
+ position:absolute;z-index:5;
+ bottom:20px;left:50%;
+ transform:translateX(-50%);
+ display:flex;justify-content:center;
+ flex-wrap:wrap;gap:6px;width:96%;
+}
+.bottom button{border-radius:25px}
+
+/* MESSAGE */
+#message{
+ position:absolute;z-index:5;
+ bottom:78px;width:100%;
+ text-align:center;color:#6bdfff;
+ font-size:12px;pointer-events:none;
+}
+
+/* CITY MAP */
+#cityView{
+ position:fixed;inset:0;
+ display:none;background:#020610;
+ z-index:10;
+}
+#cityView iframe{width:100%;height:100%;border:0}
+.close{
+ position:absolute;top:15px;right:15px;z-index:12;
+}
+@media(max-width:600px){
+ header h1{font-size:25px;letter-spacing:6px}
+ .panel{width:180px;top:100px;padding:10px}
+ .bottom{bottom:10px}
+ .bottom button{font-size:11px;padding:9px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="space"></div>
+<div class="stars"></div>
+<div class="shooting"></div>
+
+<header>
+ <h1>KARTHICK</h1>
+ <p>UNIVERSE • LIVE EARTH • EXPLORER</p>
+</header>
+
+<div id="clock"></div>
+<div id="globe"></div>
+
+<div class="panel">
+ <h3>🌌 CONTROL CENTER</h3>
+
+ <input id="search" placeholder="Search country / city / place">
+ <button class="full" onclick="searchPlace()">🔎 SEARCH LOCATION</button>
+
+ <hr>
+
+ <h4>🌍 PLANET EARTH</h4>
+ <div class="status" id="countryStatus">Loading countries...</div>
+
+ <h4>🛰️ SATELLITES</h4>
+ <div class="status" id="satStatus">Orbital data loading...</div>
+
+ <h4>✈️ AIRCRAFT</h4>
+ <div class="status" id="airStatus">Waiting for feed...</div>
+
+ <h4>🚢 SHIPS</h4>
+ <div class="status">AIS live tracking needs an API key.</div>
+
+ <hr>
+ <button class="full" onclick="openCity()">🏙️ CITY & HOUSE SATELLITE VIEW</button>
+ <button class="full" onclick="openGalaxy()">🌌 EXPLORE GALAXY IMAGES</button>
+</div>
+
+<div id="message">WELCOME TO KARTHICK UNIVERSE 🌌</div>
+
+<div class="bottom">
+ <button onclick="zoom(.65)">＋ ZOOM</button>
+ <button onclick="zoom(1.5)">－ ZOOM</button>
+ <button onclick="resetEarth()">🌍 EARTH</button>
+ <button onclick="toggleRotation()">⟳ ROTATE</button>
+ <button onclick="toggleCountries()">COUNTRY NAMES</button>
+</div>
+
+<div id="cityView">
+ <button class="close" onclick="closeCity()">✕ CLOSE MAP</button>
+ <iframe id="mapFrame" title="Satellite map"
+  allowfullscreen></iframe>
+</div>
+
+<script>
+// 3D EARTH
+const globe=Globe()(document.getElementById('globe'))
+ .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
+ .bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
+ .backgroundImageUrl('https://unpkg.com/three-globe/example/img/night-sky.png')
+ .showAtmosphere(true)
+ .atmosphereColor('#40aaff')
+ .atmosphereAltitude(.2)
+ .pointAltitude('altitude')
+ .pointRadius('radius')
+ .pointColor('color')
+ .pointLabel('label');
+
+globe.pointOfView({lat:20,lng:0,altitude:2.5});
+globe.controls().autoRotate=true;
+globe.controls().autoRotateSpeed=.35;
+
+let rotating=true;
+let showNames=true;
+let countries=[];
+let satellites=[];
+let planes=[];
+let centerLat=11.66;
+let centerLon=78.15;
+
+function zoom(f){
+ const p=globe.pointOfView();
+ globe.pointOfView({
+  altitude:Math.max(.08,Math.min(5,p.altitude*f))
+ },900);
+}
+
+function resetEarth(){
+ globe.pointOfView({lat:20,lng:0,altitude:2.5},1500);
+}
+
+function toggleRotation(){
+ rotating=!rotating;
+ globe.controls().autoRotate=rotating;
+}
+
+function toggleCountries(){
+ showNames=!showNames;
+ globe.labelsData(showNames?countries:[]);
+}
+
+// COUNTRY BORDERS AND NAMES
+async function loadCountries(){
+ try{
+  const r=await fetch(
+   'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json'
+  );
+  const world=await r.json();
+
+  const features=topojson.feature(
+   world,world.objects.countries
+  ).features;
+
+  countries=features.map(c=>{
+   const center=d3.geoCentroid(c);
+   return {
+    name:c.properties.name||'Country',
+    lat:center[1],
+    lng:center[0]
+   };
+  });
+
+  globe.polygonsData(features)
+   .polygonCapColor(()=>'rgba(0,120,255,.08)')
+   .polygonSideColor(()=>'rgba(0,120,255,.06)')
+   .polygonStrokeColor(()=>'#42cfff')
+   .polygonAltitude(.004);
+
+  globe.labelsData(countries)
+   .labelText('name')
+   .labelSize(.5)
+   .labelColor(()=>'#ffffff')
+   .labelDotRadius(.1)
+   .labelAltitude(.012);
+
+  document.getElementById('countryStatus').innerText=
+   countries.length+' country features loaded';
+
+ }catch(e){
+  document.getElementById('countryStatus').innerText=
+   'Country data unavailable';
+ }
+}
+loadCountries();
+
+// LOCATION SEARCH
+async function searchPlace(){
+ const q=document.getElementById('search').value.trim();
+ if(!q)return;
+
+ document.getElementById('message').innerText='SEARCHING...';
+
+ try{
+  const r=await fetch(
+   'https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+
+   encodeURIComponent(q)
+  );
+  const d=await r.json();
+
+  if(!d.length){
+   document.getElementById('message').innerText='PLACE NOT FOUND';
+   return;
+  }
+
+  centerLat=Number(d[0].lat);
+  centerLon=Number(d[0].lon);
+
+  globe.pointOfView({
+   lat:centerLat,lng:centerLon,altitude:.35
+  },2500);
+
+  document.getElementById('message').innerText=
+   '📍 '+d[0].display_name;
+
+  loadPlanes();
+ }catch(e){
+  document.getElementById('message').innerText='SEARCH ERROR';
+ }
+}
+
+// SATELLITE ORBITAL POSITIONS
+let records=[];
+
+async function loadSatellites(){
+ try{
+  const r=await fetch(
+   'https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle'
+  );
+  if(!r.ok)throw Error();
+
+  const lines=(await r.text()).trim().split(/\r?\n/);
+  records=[];
+
+  for(let i=0;i+2<lines.length;i+=3){
+   if(!lines[i+1].startsWith('1 ')||
+      !lines[i+2].startsWith('2 '))continue;
+   records.push({
+    name:lines[i],
+    tle1:lines[i+1],
+    tle2:lines[i+2]
+   });
+  }
+
+  document.getElementById('satStatus').innerText=
+   records.length+' orbital records loaded';
+
+  updateSatellites();
+ }catch(e){
+  document.getElementById('satStatus').innerText='Feed unavailable';
+ }
+}
+
+function updateSatellites(){
+ if(!window.satellite)return;
+
+ const now=new Date();
+ satellites=[];
+
+ records.forEach(s=>{
+  try{
+   const rec=satellite.twoline2satrec(s.tle1,s.tle2);
+   const pos=satellite.propagate(rec,now).position;
+   if(!pos||typeof pos==='boolean')return;
+
+   const geo=satellite.eciToGeodetic(
+    pos,satellite.gstime(now)
+   );
+
+   const lat=satellite.degreesLat(geo.latitude);
+   const lng=satellite.degreesLong(geo.longitude);
+
+   if(Number.isFinite(lat)&&Number.isFinite(lng)){
+    satellites.push({
+     lat,lng,altitude:.012,radius:.12,
+     color:'#00ff9d',label:'🛰️ '+s.name
+    });
+   }
+  }catch(e){}
+ });
+
+ updatePoints();
+}
+
+async function loadPlanes(){
+ document.getElementById('airStatus').innerText='Loading...';
+ try{
+  const r=await fetch(
+   `https://api.adsb.lol/v2/lat/${centerLat}/lon/${centerLon}/dist/250`
+  );
+  if(!r.ok)throw Error();
+
+  const d=await r.json();
+  planes=(d.ac||[])
+   .filter(a=>Number.isFinite(a.lat)&&Number.isFinite(a.lon))
+   .map(a=>({
+    lat:a.lat,lng:a.lon,
+    altitude:.01,radius:.15,
+    color:'#37aaff',
+    label:'✈ '+(a.flight||a.hex||'Aircraft')
+   }));
+
+  document.getElementById('airStatus').innerText=
+   planes.length+' aircraft found in selected area';
+
+  updatePoints();
+ }catch(e){
+  document.getElementById('airStatus').innerText='Feed unavailable';
+ }
+}
+
+function updatePoints(){
+ globe.pointsData([...satellites,...planes]);
+}
+
+loadSatellites();
+setInterval(updateSatellites,5000);
+loadPlanes();
+setInterval(loadPlanes,30000);
+
+// CITY AND SATELLITE VIEW
+function openCity(){
+ const q=document.getElementById('search').value.trim();
+ const place=q||'Salem, Tamil Nadu';
+
+ const url='https://www.google.com/maps?q='+
+ encodeURIComponent(place)+'&t=k&z=18';
+
+ window.open(url,'_blank','noopener');
+}
+
+function closeCity(){
+ document.getElementById('cityView').style.display='none';
+}
+
+function openGalaxy(){
+ window.open('https://science.nasa.gov/universe/galaxies/','_blank');
+}
+
+// CLOCK
+function updateClock(){
+ document.getElementById('clock').innerText=
+ 'UTC '+new Date().toUTCString().split(' ')[4];
+}
+updateClock();
+setInterval(updateClock,1000);
+
+window.addEventListener('resize',()=>{
+ globe.width(window.innerWidth);
+ globe.height(window.innerHeight);
+});
+</script>
+</body>
+</html>
