@@ -199,7 +199,7 @@ hr{border-color:#25425c;margin:12px 0}
  <button class="full" onclick="openGalaxy()">🌌 EXPLORE GALAXY IMAGES</button>
 </div>
 
-<div id="message">WELCOME TO KARTHICK UNIVERSE 🌌</div>
+<div id="message">WELCOME TO KARTHICK's UNIVERSE 🌌</div>
 
 <div class="bottom">
  <button onclick="zoom(.65)">＋ ZOOM</button>
