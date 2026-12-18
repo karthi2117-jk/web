@@ -443,7 +443,7 @@ setInterval(loadPlanes,30000);
 // CITY AND SATELLITE VIEW
 function openCity(){
  const q=document.getElementById('search').value.trim();
- const place=q||'Salem, Tamil Nadu';
+ const place=q||'Salem, city, Tamil Nadu';
 
  const url='https://www.google.com/maps?q='+
  encodeURIComponent(place)+'&t=k&z=18';
